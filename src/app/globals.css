@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * KrestPay Design System — Pure Solid Titanium Monochrome
+ * Solid flat colors only. Zero gradients. Apple HIG + Material Design 3 clarity.
+ */
+:root {
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #ebebf0;
+  --surface-3: #e0e0e6;
+  --silver: #d8d9dd;
+  --border: #e5e5ea;
+  --border-strong: #d1d1d6;
+
+  --ink: #111113;
+  --ink-muted: #6e6e73;
+  --ink-subtle: #8e8e93;
+
+  /* Solid Obsidian primary button on Light */
+  --cta-bg: #111113;
+  --cta-hover: #2c2c2e;
+  --cta-ink: #ffffff;
+
+  /* Quiet solid semantic states (used sparingly on status labels only) */
+  --status-ok: #1d1d1f;
+  --status-warn: #8a5300;
+  --status-risk: #c92a2a;
+
+  --ease-apple: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark {
+  --bg: #000000;
+  --surface: #161618;
+  --surface-2: #242426;
+  --surface-3: #323236;
+  --silver: #d8d9dd;
+  --border: #2c2c2e;
+  --border-strong: #3a3a3c;
+
+  --ink: #f5f5f7;
+  --ink-muted: #98989d;
+  --ink-subtle: #636366;
+
+  /* Solid White primary button on OLED Black */
+  --cta-bg: #f5f5f7;
+  --cta-hover: #ffffff;
+  --cta-ink: #000000;
+
+  --status-ok: #f5f5f7;
+  --status-warn: #ffb340;
+  --status-risk: #ff453a;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+* {
+  box-sizing: border-box;
+  border-color: var(--border);
+}
+
+html {
+  color-scheme: light dark;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  transition: background-color 200ms var(--ease-apple), color 200ms var(--ease-apple);
+  min-height: 100dvh;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:where(button, a, input, select, textarea):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.kp-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  transition:
+    background-color 180ms var(--ease-apple),
+    border-color 180ms var(--ease-apple);
+}
+
+.kp-btn-primary {
+  background-color: var(--cta-bg);
+  color: var(--cta-ink);
+  min-height: 48px;
+  transition:
+    background-color 160ms var(--ease-apple),
+    transform 130ms var(--ease-apple);
+}
+
+.kp-btn-primary:hover {
+  background-color: var(--cta-hover);
+}
+
+.kp-btn-primary:active {
+  transform: scale(0.985);
+}
+
+.kp-btn-secondary {
+  background-color: var(--surface-2);
+  color: var(--ink);
+  min-height: 48px;
+  transition:
+    background-color 160ms var(--ease-apple),
+    transform 130ms var(--ease-apple);
+}
+
+.kp-btn-secondary:hover {
+  background-color: var(--surface-3);
+}
+
+.kp-btn-secondary:active {
+  transform: scale(0.985);
+}
