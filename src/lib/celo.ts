@@ -1,5 +1,9 @@
 import { type Address } from "viem";
 
+export const APP_URL =
+  process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, "") ||
+  "https://krestpay.velumx.xyz";
+
 export const CELO_CHAIN_ID = 42220 as const;
 export const CELO_RPC_URL =
   process.env.NEXT_PUBLIC_CELO_RPC_URL || "https://forno.celo.org";

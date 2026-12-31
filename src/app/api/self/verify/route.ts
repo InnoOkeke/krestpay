@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAddress } from "viem";
+import { APP_URL } from "@/lib/celo";
 import {
   getSelfVerification,
   recordSelfVerification,
@@ -92,6 +93,6 @@ export async function GET(req: Request) {
     verified: Boolean(record),
     record,
     scope: "krestpay-celo-mainnet",
-    callbackUrl: "https://krestpay.vercel.app/api/self/verify",
+    callbackUrl: `${APP_URL}/api/self/verify`,
   });
 }

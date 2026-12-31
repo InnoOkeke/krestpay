@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { CELO_TOKENS, ERC8004_REGISTRIES, KRESTPAY_ESCROW_ADDRESS } from "@/lib/celo";
+import { APP_URL, CELO_TOKENS, ERC8004_REGISTRIES, KRESTPAY_ESCROW_ADDRESS } from "@/lib/celo";
 
 export async function GET() {
   return NextResponse.json(
@@ -12,8 +12,8 @@ export async function GET() {
       agentRegistry: `eip155:42220:${ERC8004_REGISTRIES.identity}`,
       escrowContract: KRESTPAY_ESCROW_ADDRESS,
       endpoints: {
-        verify: "https://krestpay.vercel.app/api/x402/verify",
-        manifest: "https://krestpay.vercel.app/agent-registration.json",
+        verify: `${APP_URL}/api/x402/verify`,
+        manifest: `${APP_URL}/agent-registration.json`,
       },
       acceptedTokens: [
         CELO_TOKENS.USDC.symbol,

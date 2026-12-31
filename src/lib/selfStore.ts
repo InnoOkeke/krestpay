@@ -1,3 +1,5 @@
+import { APP_URL } from "@/lib/celo";
+
 export interface SelfVerificationRecord {
   address: string;
   attestationId: number;
@@ -33,9 +35,9 @@ export function buildSelfUniversalLink(walletAddress: string): string {
     version: 2,
     appName: "KrestPay",
     scope: "krestpay-celo-mainnet",
-    endpoint: "https://krestpay.vercel.app/api/self/verify",
+    endpoint: `${APP_URL}/api/self/verify`,
     endpointType: "https",
-    logoBase64: "https://krestpay.vercel.app/brand/krestpay-icon-192.png",
+    logoBase64: `${APP_URL}/brand/krestpay-icon-192.png`,
     userId: walletAddress.toLowerCase(),
     userIdType: "hex",
     disclosures: {
