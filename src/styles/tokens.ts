@@ -38,14 +38,23 @@ export const CURRENCY_RATES = {
 
 export type CurrencyCode = keyof typeof CURRENCY_RATES;
 
-export function formatLocalCurrency(usdAmount: number, currency: CurrencyCode): string {
-  const { symbol, rate } = CURRENCY_RATES[currency];
+export function formatLiveCurrency(
+  usdAmount: number,
+  currency: CurrencyCode,
+  liveRates: Record<string, number> | null
+): string {
+  const meta = CURRENCY_RATES[currency];
+  const rate = liveRates?.[currency] ?? meta.rate;
   const converted = usdAmount * rate;
   if (currency === "USD") {
-    return `${symbol}${converted.toLocaleString("en-US", {
+    return `${meta.symbol}${converted.toLocaleString("en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     })}`;
   }
-  return `${symbol}${Math.round(converted).toLocaleString("en-US")}`;
+  return `${meta.symbol}${Math.round(converted).toLocaleString("en-US")}`;
+}
+
+export function formatLocalCurrency(usdAmount: number, currency: CurrencyCode): string {
+  return formatLiveCurrency(usdAmount, currency, null);
 }

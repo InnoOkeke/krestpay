@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
+import { Web3Provider } from "@/components/web3/Web3Provider";
 import "./globals.css";
 
 const inter = Inter({
@@ -20,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "KrestPay — Social Trust & Escrow on Celo MiniPay",
   description:
-    "Verify any social account before you pay. Earn automated creator payouts or lock local-currency deals safely in MiniPay.",
+    "Verify any social account before you pay. Earn automated creator payouts or lock local-currency deals safely on Celo Mainnet.",
   manifest: "/manifest.json",
   icons: {
     icon: "/brand/krestpay-icon-192.png",
@@ -51,7 +52,9 @@ export default function RootLayout({
       className={`${inter.variable} ${jetbrainsMono.variable}`}
     >
       <body className="antialiased selection:bg-[var(--silver)] selection:text-[#111113]">
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <Web3Provider>{children}</Web3Provider>
+        </ThemeProvider>
       </body>
     </html>
   );

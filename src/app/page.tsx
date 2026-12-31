@@ -5,13 +5,10 @@ import Link from "next/link";
 import { KrestPayLogo } from "@/components/brand/KrestPayLogo";
 import { ThemeSwitcher } from "@/components/theme/ThemeSwitcher";
 import { WalletCard } from "@/components/app/WalletCard";
-import {
-  SAMPLE_PROFILES,
-  type SocialProfile,
-  VerifyPanel,
-} from "@/components/app/VerifyPanel";
+import { VerifyPanel } from "@/components/app/VerifyPanel";
 import { EarnPanel } from "@/components/app/EarnPanel";
 import { PaySafePanel } from "@/components/app/PaySafePanel";
+import type { ComputedTrustReport } from "@/lib/buyGateway";
 import { CURRENCY_RATES, type CurrencyCode } from "@/styles/tokens";
 
 type Tab = "verify" | "earn" | "paysafe";
@@ -19,7 +16,25 @@ type Tab = "verify" | "earn" | "paysafe";
 export default function HomePage() {
   const [tab, setTab] = React.useState<Tab>("verify");
   const [currency, setCurrency] = React.useState<CurrencyCode>("NGN");
-  const [profile, setProfile] = React.useState<SocialProfile>(SAMPLE_PROFILES[0]);
+  const [report, setReport] = React.useState<ComputedTrustReport | null>(null);
+  const [fxRates, setFxRates] = React.useState<Record<string, number> | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/fx")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.rates) {
+          setFxRates(data.rates);
+        }
+      })
+      .catch(() => {
+        // Fallback rates in tokens.ts apply automatically
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-dvh flex flex-col bg-[var(--bg)]">
@@ -48,7 +63,7 @@ export default function HomePage() {
 
       {/* Main Single-Column MiniPay Experience */}
       <main className="flex-1 mx-auto w-full max-w-[440px] px-5 pt-6 pb-12 space-y-6">
-        <WalletCard balanceUsd={142.5} currency={currency} />
+        <WalletCard currency={currency} fxRates={fxRates} />
 
         {/* 3 Clear Core Actions */}
         <div
@@ -85,29 +100,43 @@ export default function HomePage() {
 
         {tab === "verify" && (
           <VerifyPanel
-            profile={profile}
-            onSelectProfile={setProfile}
+            report={report}
+            onReport={setReport}
             onStartEscrow={() => setTab("paysafe")}
           />
         )}
 
-        {tab === "earn" && <EarnPanel currency={currency} />}
+        {tab === "earn" && <EarnPanel currency={currency} fxRates={fxRates} />}
 
         {tab === "paysafe" && (
-          <PaySafePanel profile={profile} currency={currency} />
+          <PaySafePanel report={report} currency={currency} fxRates={fxRates} />
         )}
       </main>
 
       {/* Quiet Footer */}
       <footer className="border-t border-[var(--border)]">
         <div className="mx-auto w-full max-w-[440px] px-5 py-5 flex items-center justify-between text-xs text-[var(--ink-muted)]">
-          <span>KrestPay</span>
+          <span>KrestPay · Celo Mainnet</span>
           <div className="flex items-center gap-4">
             <Link href="/brand" className="hover:text-[var(--ink)] transition-colors">
               Brand
             </Link>
-            <span>Terms</span>
-            <span>Privacy</span>
+            <a
+              href="/agent-registration.json"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--ink)] transition-colors"
+            >
+              ERC-8004
+            </a>
+            <a
+              href="/api/x402/verify"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-[var(--ink)] transition-colors"
+            >
+              x402
+            </a>
           </div>
         </div>
       </footer>

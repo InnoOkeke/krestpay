@@ -9,6 +9,11 @@ Verify any Instagram, TikTok, or YouTube account before you pay, lock local-curr
 - **Adaptive Modes:** Porcelain Light (`#F5F5F7` / `#FFFFFF`) and True OLED Dark (`#000000` / `#161618`).
 - **Typography:** `Inter` (`tabular-nums` for live `NGN`, `USD`, `KES`, `ARS`, `BRL` figures) + `JetBrains Mono`.
 
+## Celo Mainnet Deployment (`42220`)
+- **KrestPayEscrow:** `0xb5136b92ba91e0a03ba2fa862f705e0b24b67fcc` ([Celoscan](https://celoscan.io/address/0xb5136b92ba91e0a03ba2fa862f705e0b24b67fcc))
+- **ERC-8004 Identity Registry:** `0x8004A169FB4a3325136EB29fA0ceB6D2e539a432`
+- **x402 Paid Verification Endpoint:** `/api/x402/verify` (`$0.01 USDC` on Celo Mainnet)
+
 ## Local Development
 
 ```bash

@@ -1,0 +1,25 @@
+{
+  "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
+  "name": "KrestPay Trust & Payout Agent",
+  "description": "Autonomous social verification, creator milestone oracle, and escrow settlement agent on Celo Mainnet. Evaluates Instagram, TikTok, and YouTube profiles and posts via usebuy.ai and releases verified stablecoin payouts into MiniPay.",
+  "image": "https://krestpay.xyz/brand/krestpay-icon-512.png",
+  "services": [
+    {
+      "name": "x402-social-trust",
+      "endpoint": "https://krestpay.xyz/api/x402/verify",
+      "version": "1.0.0"
+    },
+    {
+      "name": "web",
+      "endpoint": "https://krestpay.xyz"
+    }
+  ],
+  "x402Support": true,
+  "active": true,
+  "registrations": [
+    {
+      "agentRegistry": "eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432"
+    }
+  ],
+  "supportedTrust": ["reputation", "self-human-attestation"]
+}
