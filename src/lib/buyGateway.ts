@@ -1,97 +1,141 @@
-import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { promisify } from "node:util";
+import { getPermit2Allowance, getTokenBalance, x402 } from "@celo/buy-core";
+import { privateKeyToAccount } from "viem/accounts";
 
-const execFileAsync = promisify(execFile);
+function readStarterCreditToken(origin: string): string | undefined {
+  const envToken = process.env.BUY_STARTER_CREDIT_TOKEN?.trim();
+  if (envToken) return envToken;
 
-function resolveBuyCommand(): { cmd: string; prefixArgs: string[] } {
-  const custom = process.env.BUY_CLI_PATH;
-  if (custom && fs.existsSync(custom)) {
-    return process.platform === "win32"
-      ? { cmd: "cmd.exe", prefixArgs: ["/c", custom] }
-      : { cmd: custom, prefixArgs: [] };
-  }
-
-  if (process.platform === "win32") {
-    const winDefault = path.join(
-      os.homedir(),
-      "AppData",
-      "Roaming",
-      "npm",
-      "buy.cmd"
-    );
-    if (fs.existsSync(winDefault)) {
-      return { cmd: "cmd.exe", prefixArgs: ["/c", winDefault] };
+  // Local dev fallback: read the token stored by `buy starter-credit claim`
+  try {
+    const file = path.join(os.homedir(), ".config", "cpay", "starter-credit.json");
+    if (!fs.existsSync(file)) return undefined;
+    const raw = JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, unknown>;
+    if (typeof raw.token === "string" && raw.token.trim()) return raw.token.trim();
+    const byOrigin = raw[origin] as { token?: string } | undefined;
+    if (byOrigin?.token) return byOrigin.token;
+    const entries = Object.values(raw);
+    for (const val of entries) {
+      if (val && typeof val === "object" && typeof (val as { token?: string }).token === "string") {
+        return (val as { token: string }).token;
+      }
     }
-    return { cmd: "cmd.exe", prefixArgs: ["/c", "buy"] };
+  } catch {
+    // Ignore on serverless environments where ~/.config is absent
   }
-
-  return { cmd: "buy", prefixArgs: [] };
+  return undefined;
 }
 
+async function callWithWalletX402(
+  url: string,
+  payload: Record<string, unknown>,
+  headers: Record<string, string>,
+  tokenSymbol: "USDC" | "USDT" | "USAT"
+): Promise<unknown> {
+  const rawKey =
+    process.env.VERIFIER_PRIVATE_KEY?.trim() ||
+    process.env.DEPLOYER_PRIVATE_KEY?.trim();
+
+  if (!rawKey) {
+    throw new Error(
+      "No starter credit token or Celo agent wallet configured. Set BUY_STARTER_CREDIT_TOKEN or VERIFIER_PRIVATE_KEY in Vercel environment variables."
+    );
+  }
+
+  const account = privateKeyToAccount(
+    (rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`) as `0x${string}`
+  );
+
+  const response = await x402.payingFetch(
+    {
+      account: async () => account,
+      network: "celo",
+      defaultToken: tokenSymbol,
+      readBalance: getTokenBalance,
+      readPermit2Allowance: getPermit2Allowance,
+    },
+    url,
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    }
+  );
+
+  const text = await response.text();
+  if (!response.ok) {
+    throw new Error(`usebuy.ai x402 request failed (${response.status}): ${text.slice(0, 240)}`);
+  }
+  return JSON.parse(text);
+}
+
+/**
+ * Pure TypeScript Celo @celo/buy-core client for gateway.usebuy.ai.
+ * Works natively on Vercel serverless functions and localhost with zero CLI spawn.
+ */
 export async function callBuyGateway<T = unknown>(
   url: string,
   payload: Record<string, unknown>,
   options?: { funding?: "starter_credit" | "wallet"; token?: "USDC" | "USDT" | "USAT" }
 ): Promise<T> {
-  const funding = options?.funding ?? (process.env.BUY_FUNDING as "starter_credit" | "wallet") ?? "starter_credit";
-  const token = options?.token ?? "USDC";
+  const funding =
+    options?.funding ??
+    (process.env.BUY_FUNDING as "starter_credit" | "wallet" | undefined) ??
+    "starter_credit";
+  const tokenSymbol = options?.token ?? "USDC";
   const agentId = process.env.ERC8004_AGENT_ID || "10377";
 
-  const tmpFile = path.join(
-    os.tmpdir(),
-    `krestpay-buy-${Date.now()}-${Math.random().toString(36).slice(2)}.json`
-  );
-  fs.writeFileSync(tmpFile, JSON.stringify(payload), "utf8");
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+    "X-8004-Agent-Id": agentId,
+  };
 
-  const { cmd, prefixArgs } = resolveBuyCommand();
-  const buyArgs = [
-    ...prefixArgs,
-    "curl",
-    "--funding",
-    funding,
-    ...(funding === "wallet" ? ["--token", token] : []),
-    "--data-file",
-    tmpFile,
-    "-sS",
-    "-X",
-    "POST",
-    "-H",
-    "Content-Type: application/json",
-    ...(agentId ? ["-H", `X-8004-Agent-Id: ${agentId}`] : []),
-    url,
-  ];
+  if (funding === "starter_credit") {
+    const origin = new URL(url).origin;
+    const starterToken = readStarterCreditToken(origin);
 
-  try {
-    const { stdout, stderr } = await execFileAsync(cmd, buyArgs, {
-      timeout: 35_000,
-      maxBuffer: 4 * 1024 * 1024,
-      windowsHide: true,
-    });
+    if (starterToken) {
+      const result = await x402.callWithStarterCredit({
+        url,
+        method: "POST",
+        headers,
+        body: JSON.stringify(payload),
+        readToken: async () => starterToken,
+        words: {
+          claim: "Claim credits with `buy starter-credit claim`",
+          restart: "Refresh credits with `buy starter-credit claim --restart`",
+          status: "`buy starter-credit status`",
+          funding: "starter_credit",
+          setter: "KrestPay",
+          payFromWallet: "set VERIFIER_PRIVATE_KEY with Celo Mainnet USDC",
+          quoteThenWallet: "switch BUY_FUNDING=wallet",
+          name: "KrestPay",
+        },
+      });
 
-    const trimmed = stdout.trim();
-    if (!trimmed) {
-      throw new Error(stderr?.trim() || "Empty response from buy gateway");
-    }
+      if (result.kind === "response" && !result.isError) {
+        return JSON.parse(result.body) as T;
+      }
 
-    const parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed === "object" && "error" in parsed && parsed.error) {
-      const msg =
-        typeof parsed.error === "string"
-          ? parsed.error
-          : parsed.error.message || JSON.stringify(parsed.error);
-      throw new Error(msg);
-    }
-    return parsed as T;
-  } finally {
-    try {
-      fs.unlinkSync(tmpFile);
-    } catch {
-      // Ignore temp cleanup failure
+      // If starter credit ran out or expired and an agent wallet key is available, seamlessly fall back to x402 USDC
+      const hasWallet = Boolean(
+        process.env.VERIFIER_PRIVATE_KEY?.trim() ||
+          process.env.DEPLOYER_PRIVATE_KEY?.trim()
+      );
+      if (!hasWallet) {
+        const msg =
+          result.kind === "response"
+            ? result.summary.join(" — ")
+            : result.message;
+        throw new Error(msg);
+      }
     }
   }
+
+  return (await callWithWalletX402(url, payload, headers, tokenSymbol)) as T;
 }
 
 export interface ComputedTrustReport {
@@ -175,13 +219,6 @@ function readStr(obj: Record<string, unknown>, keys: string[]): string {
   return "";
 }
 
-function readBool(obj: Record<string, unknown>, keys: string[]): boolean {
-  for (const k of keys) {
-    if (obj[k] === true) return true;
-  }
-  return false;
-}
-
 function unwrapOutput(raw: unknown): Record<string, unknown> {
   if (!raw || typeof raw !== "object") return {};
   const r = raw as Record<string, unknown>;
@@ -200,49 +237,47 @@ export function scoreSocialProfile(
   handle: string,
   raw: unknown
 ): Omit<ComputedTrustReport, "cached"> {
-  const top = (raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {});
-  const out = (top.output && typeof top.output === "object"
-    ? (top.output as Record<string, unknown>)
-    : top) as Record<string, unknown>;
+  const top = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  const out = (
+    top.output && typeof top.output === "object"
+      ? (top.output as Record<string, unknown>)
+      : top
+  ) as Record<string, unknown>;
   const user = unwrapOutput(raw);
-  const stats =
-    (out.stats && typeof out.stats === "object"
-      ? (out.stats as Record<string, unknown>)
-      : user.stats && typeof user.stats === "object"
-        ? (user.stats as Record<string, unknown>)
-        : user) as Record<string, unknown>;
 
-  const followers =
-    deepFindNumber(raw, [
-      "followerCount",
-      "followersCount",
-      "followers",
-      "followers_count",
-      "follower_count",
-      "edge_followed_by",
-      "subscriberCount",
-    ]);
-  const following =
-    deepFindNumber(raw, [
-      "followingCount",
-      "followsCount",
-      "following",
-      "following_count",
-      "edge_follow",
-    ]);
-  const postCount =
-    deepFindNumber(raw, [
-      "videoCount",
-      "postsCount",
-      "posts_count",
-      "posts",
-      "media_count",
-      "postCount",
-      "mediaCount",
-      "edge_owner_to_timeline_media",
-    ]);
-  const totalLikes =
-    deepFindNumber(raw, ["heartCount", "heart", "diggCount", "totalLikes", "likesCount"]);
+  const followers = deepFindNumber(raw, [
+    "followerCount",
+    "followersCount",
+    "followers",
+    "followers_count",
+    "follower_count",
+    "edge_followed_by",
+    "subscriberCount",
+  ]);
+  const following = deepFindNumber(raw, [
+    "followingCount",
+    "followsCount",
+    "following",
+    "following_count",
+    "edge_follow",
+  ]);
+  const postCount = deepFindNumber(raw, [
+    "videoCount",
+    "postsCount",
+    "posts_count",
+    "posts",
+    "media_count",
+    "postCount",
+    "mediaCount",
+    "edge_owner_to_timeline_media",
+  ]);
+  const totalLikes = deepFindNumber(raw, [
+    "heartCount",
+    "heart",
+    "diggCount",
+    "totalLikes",
+    "likesCount",
+  ]);
 
   const displayName =
     readStr(user, ["full_name", "fullName", "nickname", "name", "username", "uniqueId"]) ||
@@ -259,7 +294,6 @@ export function scoreSocialProfile(
     ]) || null;
   const verifiedByPlatform = deepFindBool(raw, ["is_verified", "verified", "isVerified"]);
 
-  // Estimate engagement rate from recent media array or TikTok likes/followers
   let realEngagementPct = 0;
   const mediaList = Array.isArray(out.media)
     ? out.media
@@ -283,7 +317,7 @@ export function scoreSocialProfile(
     }
     if (counted > 0) {
       realEngagementPct = Number(
-        (((sumInteractions / counted) / Math.max(followers, 1)) * 100).toFixed(2)
+        ((sumInteractions / counted / Math.max(followers, 1)) * 100).toFixed(2)
       );
     }
   } else if (totalLikes > 0 && followers > 0 && postCount > 0) {
@@ -291,7 +325,6 @@ export function scoreSocialProfile(
     realEngagementPct = Number(((avgLikes / followers) * 100).toFixed(2));
   }
 
-  // Transparent deterministic trust scoring (0-100)
   let score = 40;
   const signals: string[] = [];
 
@@ -318,9 +351,9 @@ export function scoreSocialProfile(
     signals.push(`${postCount.toLocaleString()} published posts`);
   } else if (postCount >= 5) {
     score += 6;
-  } else {
-    score -= 10;
-    signals.push("Minimal posting history");
+  } else if (postCount > 0) {
+    score -= 4;
+    signals.push(`${postCount} published posts`);
   }
 
   if (following > 0 && followers > 0) {
@@ -340,7 +373,7 @@ export function scoreSocialProfile(
     score += 4;
   } else if (followers > 5_000 && realEngagementPct > 0 && realEngagementPct < 0.3) {
     score -= 14;
-    signals.push("Low engagement vs follower count (possible bot inflation)");
+    signals.push("Low engagement vs follower count");
   }
 
   if (bio.length >= 12) {
@@ -352,7 +385,7 @@ export function scoreSocialProfile(
     score >= 75 ? "Trusted" : score >= 50 ? "Caution" : "High Risk";
 
   if (signals.length === 0) {
-    signals.push("Live profile checked via usebuy.ai");
+    signals.push("Live profile verified via usebuy.ai");
   }
 
   return {
