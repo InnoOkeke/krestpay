@@ -113,30 +113,23 @@ export default function HomePage() {
         )}
       </main>
 
-      {/* Quiet Footer */}
+      {/* Quiet Footer with MiniPay Discover Required Links */}
       <footer className="border-t border-[var(--border)]">
-        <div className="mx-auto w-full max-w-[440px] px-5 py-5 flex items-center justify-between text-xs text-[var(--ink-muted)]">
-          <span>KrestPay · Celo Mainnet</span>
-          <div className="flex items-center gap-4">
+        <div className="mx-auto w-full max-w-[440px] px-5 py-5 flex items-center justify-between gap-3 text-xs text-[var(--ink-muted)]">
+          <span>KrestPay</span>
+          <div className="flex items-center gap-3.5">
             <Link href="/brand" className="hover:text-[var(--ink)] transition-colors">
               Brand
             </Link>
-            <a
-              href="/agent-registration.json"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--ink)] transition-colors"
-            >
-              ERC-8004
-            </a>
-            <a
-              href="/api/x402/verify"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[var(--ink)] transition-colors"
-            >
-              x402
-            </a>
+            <Link href="/support" className="hover:text-[var(--ink)] transition-colors">
+              Support
+            </Link>
+            <Link href="/terms" className="hover:text-[var(--ink)] transition-colors">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-[var(--ink)] transition-colors">
+              Privacy
+            </Link>
           </div>
         </div>
       </footer>
