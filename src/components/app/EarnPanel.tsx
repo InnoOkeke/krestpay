@@ -7,11 +7,12 @@ import {
   usePublicClient,
   useReadContract,
   useReadContracts,
-  useSendTransaction,
+  useWalletClient,
 } from "wagmi";
 import { celo } from "wagmi/chains";
 import { Check, ChevronRight, Link2, Loader2, Plus } from "lucide-react";
 import { appendAttribution } from "@/lib/attribution";
+import { sendCeloTransaction } from "@/lib/sendCeloTx";
 import {
   CELO_TOKENS,
   ERC20_ABI,
@@ -46,7 +47,7 @@ export function EarnPanel({
 }) {
   const { address, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: celo.id });
-  const { sendTransactionAsync } = useSendTransaction();
+  const { data: walletClient } = useWalletClient({ chainId: celo.id });
 
   const [showCreate, setShowCreate] = React.useState(false);
   const [activeId, setActiveId] = React.useState<number | null>(null);
@@ -138,7 +139,7 @@ export function EarnPanel({
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!KRESTPAY_ESCROW_ADDRESS || !address || !publicClient) return;
+    if (!KRESTPAY_ESCROW_ADDRESS || !address || !publicClient || !walletClient) return;
     setCreating(true);
     setCreateError(null);
     try {
@@ -146,7 +147,7 @@ export function EarnPanel({
       const totalAmt = parseUnits(budgetUsd, token.decimals);
       const rewardAmt = parseUnits(rewardUsd, token.decimals);
 
-      // 1. Approve USDC spending on Celo Mainnet (with ERC-8021 attribution + feeCurrency)
+      // 1. Approve USDC spending on Celo Mainnet (ERC-8021 attribution + MiniPay CIP-64 feeCurrency)
       const approveData = appendAttribution(
         encodeFunctionData({
           abi: ERC20_ABI,
@@ -154,10 +155,11 @@ export function EarnPanel({
           args: [KRESTPAY_ESCROW_ADDRESS, totalAmt],
         })
       );
-      const approveHash = await sendTransactionAsync({
+      const approveHash = await sendCeloTransaction(walletClient, {
+        account: address,
         to: token.address,
         data: approveData,
-        chainId: celo.id,
+        feeCurrency: token.feeCurrency,
       });
       await publicClient.waitForTransactionReceipt({ hash: approveHash });
 
@@ -179,10 +181,11 @@ export function EarnPanel({
           ],
         })
       );
-      const txHash = await sendTransactionAsync({
+      const txHash = await sendCeloTransaction(walletClient, {
+        account: address,
         to: KRESTPAY_ESCROW_ADDRESS,
         data: createData,
-        chainId: celo.id,
+        feeCurrency: token.feeCurrency,
       });
       await publicClient.waitForTransactionReceipt({ hash: txHash });
 

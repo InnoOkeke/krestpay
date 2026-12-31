@@ -7,11 +7,12 @@ import {
   usePublicClient,
   useReadContract,
   useReadContracts,
-  useSendTransaction,
+  useWalletClient,
 } from "wagmi";
 import { celo } from "wagmi/chains";
 import { ArrowRight, Check, Loader2, Lock } from "lucide-react";
 import { appendAttribution } from "@/lib/attribution";
+import { sendCeloTransaction } from "@/lib/sendCeloTx";
 import {
   CELO_TOKENS,
   type CeloTokenSymbol,
@@ -35,7 +36,7 @@ export function PaySafePanel({
 }) {
   const { address, isConnected } = useAccount();
   const publicClient = usePublicClient({ chainId: celo.id });
-  const { sendTransactionAsync } = useSendTransaction();
+  const { data: walletClient } = useWalletClient({ chainId: celo.id });
 
   const [vendorHandle, setVendorHandle] = React.useState(report?.handle ?? "");
   const [vendorAddress, setVendorAddress] = React.useState("");
@@ -88,7 +89,7 @@ export function PaySafePanel({
       setError("Deploy KrestPayEscrow to Celo Mainnet and set NEXT_PUBLIC_KRESTPAY_ESCROW_ADDRESS.");
       return;
     }
-    if (!isConnected || !address || !publicClient) {
+    if (!isConnected || !address || !publicClient || !walletClient) {
       setError("Connect your MiniPay or Celo wallet first.");
       return;
     }
@@ -106,7 +107,7 @@ export function PaySafePanel({
       const token = CELO_TOKENS[tokenSymbol];
       const atomic = parseUnits(amountStr, token.decimals);
 
-      // 1. Approve token with ERC-8021 attribution
+      // 1. Approve token with ERC-8021 attribution + MiniPay CIP-64 feeCurrency
       const approveData = appendAttribution(
         encodeFunctionData({
           abi: ERC20_ABI,
@@ -114,10 +115,11 @@ export function PaySafePanel({
           args: [KRESTPAY_ESCROW_ADDRESS, atomic],
         })
       );
-      const approveHash = await sendTransactionAsync({
+      const approveHash = await sendCeloTransaction(walletClient, {
+        account: address,
         to: token.address,
         data: approveData,
-        chainId: celo.id,
+        feeCurrency: token.feeCurrency,
       });
       await publicClient.waitForTransactionReceipt({ hash: approveHash });
 
@@ -136,10 +138,11 @@ export function PaySafePanel({
           ],
         })
       );
-      const txHash = await sendTransactionAsync({
+      const txHash = await sendCeloTransaction(walletClient, {
+        account: address,
         to: KRESTPAY_ESCROW_ADDRESS,
         data: dealData,
-        chainId: celo.id,
+        feeCurrency: token.feeCurrency,
       });
       await publicClient.waitForTransactionReceipt({ hash: txHash });
 
@@ -155,10 +158,11 @@ export function PaySafePanel({
   };
 
   const handleConfirmDelivery = async (dealId: bigint) => {
-    if (!KRESTPAY_ESCROW_ADDRESS || !publicClient) return;
+    if (!KRESTPAY_ESCROW_ADDRESS || !publicClient || !walletClient || !address) return;
     setSubmitting(true);
     setError(null);
     try {
+      const token = CELO_TOKENS[tokenSymbol];
       const data = appendAttribution(
         encodeFunctionData({
           abi: KRESTPAY_ESCROW_ABI,
@@ -166,10 +170,11 @@ export function PaySafePanel({
           args: [dealId],
         })
       );
-      const hash = await sendTransactionAsync({
+      const hash = await sendCeloTransaction(walletClient, {
+        account: address,
         to: KRESTPAY_ESCROW_ADDRESS,
         data,
-        chainId: celo.id,
+        feeCurrency: token.feeCurrency,
       });
       await publicClient.waitForTransactionReceipt({ hash });
       setTxMessage(`Deal #${dealId.toString()} released to vendor.`);

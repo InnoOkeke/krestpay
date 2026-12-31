@@ -8,21 +8,21 @@ export const CELO_CHAIN_ID = 42220 as const;
 export const CELO_RPC_URL =
   process.env.NEXT_PUBLIC_CELO_RPC_URL || "https://forno.celo.org";
 
-/* Official Celo Mainnet Stablecoins (MiniPay native + x402 supported) */
+/* Official Celo Mainnet Stablecoins + CIP-64 FeeCurrencyAdapter addresses for MiniPay */
 export const CELO_TOKENS = {
   USDC: {
     symbol: "USDC",
     name: "USD Coin",
     address: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C" as Address,
     decimals: 6,
-    feeCurrency: "0xcebA9300f2b948710d2653dD7B07f33A8B32118C" as Address,
+    feeCurrency: "0x2F25deB3848C207fc8E0c34035B3Ba7fC157602B" as Address,
   },
   USDT: {
     symbol: "USDT",
     name: "Tether USD",
     address: "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e" as Address,
     decimals: 6,
-    feeCurrency: "0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e" as Address,
+    feeCurrency: "0x0E2A3e05bc9A16F5292A6170456A710cb89C6f72" as Address,
   },
   USDm: {
     symbol: "USDm",
