@@ -62,7 +62,7 @@ function buildAccepts(resourceUrl: string) {
   const tokens = [
     { symbol: "USDC", asset: CELO_TOKENS.USDC.address, name: "USDC", version: "2" },
     { symbol: "USDT", asset: CELO_TOKENS.USDT.address, name: "Tether USD", version: "1" },
-    { symbol: "USAT", asset: USAT_ADDRESS, name: "USA₮", version: "1" },
+    { symbol: "USAT", asset: USAT_ADDRESS, name: "Tether America USD", version: "1" },
   ];
 
   return tokens.map((t) => ({
