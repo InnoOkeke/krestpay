@@ -99,10 +99,10 @@ export default function BrandPage() {
             />
             <div className="text-center">
               <div className="text-sm font-semibold text-[#111113]">
-                Primary — Solid Silver (`#D8D9DD`)
+                Primary — Solid Silver (#D8D9DD)
               </div>
               <div className="text-xs text-[#6E6E73] mt-1">
-                MiniPay Discover `512×512` · Obsidian Mark (`#111113`)
+                MiniPay Discover 512×512 · Obsidian Mark (#111113)
               </div>
             </div>
           </div>
@@ -116,10 +116,10 @@ export default function BrandPage() {
             />
             <div className="text-center">
               <div className="text-sm font-semibold text-[#F5F5F7]">
-                Inverted — Solid Obsidian (`#111113`)
+                Inverted — Solid Obsidian (#111113)
               </div>
               <div className="text-xs text-[#98989D] mt-1">
-                Dark Surface Variant · Silver Mark (`#D8D9DD`)
+                Dark Surface Variant · Silver Mark (#D8D9DD)
               </div>
             </div>
           </div>

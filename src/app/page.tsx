@@ -20,6 +20,13 @@ export default function HomePage() {
   const [fxRates, setFxRates] = React.useState<Record<string, number> | null>(null);
 
   React.useEffect(() => {
+    const param = new URLSearchParams(window.location.search).get("tab");
+    if (param === "verify" || param === "earn" || param === "paysafe") {
+      setTab(param);
+    }
+  }, []);
+
+  React.useEffect(() => {
     let active = true;
     fetch("/api/fx")
       .then((res) => (res.ok ? res.json() : null))
