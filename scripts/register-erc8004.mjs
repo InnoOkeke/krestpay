@@ -31,7 +31,7 @@ const ABI = [
       { name: "owner", type: "address", indexed: true },
     ],
   },
-] as const;
+];
 
 const account = privateKeyToAccount(
   rawKey.startsWith("0x") ? rawKey : `0x${rawKey}`

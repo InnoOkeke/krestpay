@@ -38,7 +38,7 @@ export async function callBuyGateway<T = unknown>(
 ): Promise<T> {
   const funding = options?.funding ?? (process.env.BUY_FUNDING as "starter_credit" | "wallet") ?? "starter_credit";
   const token = options?.token ?? "USDC";
-  const agentId = process.env.ERC8004_AGENT_ID;
+  const agentId = process.env.ERC8004_AGENT_ID || "10377";
 
   const tmpFile = path.join(
     os.tmpdir(),
